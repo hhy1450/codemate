@@ -32,6 +32,9 @@ cd codemate
 #                                       CODEMATE_MODEL=qwen3-coder-plus
 .\scripts\start.ps1        # 启动后端 :8300 + Web 平台 :8501
 ```
+> 💡 若 PowerShell 提示"禁止运行脚本"（执行策略限制），直接用批处理版：
+> `scripts\setup.cmd` 和 `scripts\start.cmd`（双击或命令行运行均可），或一次性放开：
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
 没有 Key 也能跑：`.env` 中设 `CODEMATE_PROVIDER=mock` 即离线演示全部流程。
 
@@ -39,8 +42,8 @@ cd codemate
 
 ```powershell
 cd extension
-npm install        # Windows 受限策略时用 npm.cmd
-npm run compile
+npm.cmd install   # 注意用 npm.cmd（PowerShell 执行策略可能拦 npm.ps1）
+npm.cmd run compile
 # F5 启动扩展开发宿主；在宿主里 Ctrl+Shift+P → "CodeMate: 索引当前项目"
 ```
 
