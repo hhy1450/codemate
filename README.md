@@ -25,7 +25,11 @@
 git clone https://github.com/hhy1450/codemate.git
 cd codemate
 .\scripts\setup.ps1        # 建 venv + 装依赖 + 生成 .env
-# 编辑 .env，填入百炼 API Key：OPENAI_API_KEY=sk-...（模型默认 qwen3-coder-plus）
+# 编辑 .env，填入 API Key：
+#   千问 Token Plan 订阅 Key(sk-sp-) -> OPENAI_BASE_URL=https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1
+#                                       CODEMATE_MODEL=qwen3.8-flash
+#   普通按量 Key(sk-)              -> OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+#                                       CODEMATE_MODEL=qwen3-coder-plus
 .\scripts\start.ps1        # 启动后端 :8300 + Web 平台 :8501
 ```
 

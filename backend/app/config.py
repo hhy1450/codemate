@@ -15,8 +15,10 @@ load_dotenv(PROJECT_ROOT / ".env")
 class Settings:
     provider: str = "openai"
     api_key: str = ""
-    base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
-    model: str = "qwen3-coder-plus"
+    # 千问 Token Plan(订阅套餐) MaaS 网关；普通按量 Key 改用
+    # https://dashscope.aliyuncs.com/compatible-mode/v1 并配合 qwen3-coder-plus 等
+    base_url: str = "https://token-plan.maas.qianwenaiapi.com/compatible-mode/v1"
+    model: str = "qwen3.8-flash"
     temperature: float = 0.2
     max_tokens: int = 2048
     timeout: float = 60.0

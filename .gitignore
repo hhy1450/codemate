@@ -6,5 +6,7 @@ data/
 node_modules/
 out/
 eval/results/
+eval/results_live/
+eval/results_*/
 .pytest_cache/
 .streamlit/secrets.toml
