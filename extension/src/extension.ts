@@ -1,4 +1,7 @@
 import * as vscode from 'vscode';
+import * as http from 'http';
+import * as https from 'https';
+import { URL } from 'url';
 
 // ---------------- 基础设施 ----------------
 
@@ -20,24 +23,38 @@ const LANG_MAP: Record<string, string> = {
   c: 'cpp',
 };
 
-async function api<T>(path: string, body?: object, timeoutMs = 30000): Promise<T> {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-  try {
-    const resp = await fetch(baseUrl() + path, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: ctrl.signal,
+// 用 Node 原生 http/https 直连，绕开 VS Code 对 fetch 的代理改装
+// （Clash 等系统/TUN 代理会劫持 localhost 请求导致超时）
+function api<T>(path: string, body?: object, timeoutMs = 30000,
+                onSend?: (req: http.ClientRequest) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const u = new URL(baseUrl() + path);
+    const mod = u.protocol === 'https:' ? https : http;
+    const data = body ? Buffer.from(JSON.stringify(body), 'utf8') : undefined;
+    const req = mod.request(u, {
+      method: data ? 'POST' : 'GET',
+      headers: data
+        ? { 'Content-Type': 'application/json', 'Content-Length': data.length }
+        : undefined,
+      timeout: timeoutMs,
+    }, (res) => {
+      let buf = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => (buf += c));
+      res.on('end', () => {
+        let j: any;
+        try { j = JSON.parse(buf); }
+        catch { return reject(new Error(`响应非JSON(${res.statusCode}): ${buf.slice(0, 80)}`)); }
+        if ((res.statusCode || 0) >= 400) reject(new Error(j?.detail || `HTTP ${res.statusCode}`));
+        else resolve(j as T);
+      });
     });
-    if (!resp.ok) {
-      const err: any = await resp.json().catch(() => ({}));
-      throw new Error(err?.detail || `HTTP ${resp.status}`);
-    }
-    return (await resp.json()) as T;
-  } finally {
-    clearTimeout(timer);
-  }
+    req.on('timeout', () => req.destroy(new Error(`连接超时 ${timeoutMs}ms`)));
+    req.on('error', (e) => reject(e));
+    if (onSend) onSend(req);
+    if (data) req.write(data);
+    req.end();
+  });
 }
 
 let indexedProject: string | null = null;
@@ -89,17 +106,8 @@ class CodeMateCompletionProvider implements vscode.InlineCompletionItemProvider 
         path: doc.uri.fsPath,
         project_path: indexedProject,
       };
-      const resp = await fetch(baseUrl() + '/api/complete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-        signal: ac.signal,
-      });
-      if (!resp.ok) {
-        dbg(`后端错误 HTTP ${resp.status}`);
-        return null;
-      }
-      const data = (await resp.json()) as { completion: string };
+      const data = await api<{ completion: string }>('/api/complete', body, 14000,
+        (req) => token.onCancellationRequested(() => req.destroy(new Error('编辑器取消(你继续输入或移动了光标)'))));
       if (!data.completion) {
         dbg('返回空补全');
         return null;
@@ -116,8 +124,8 @@ class CodeMateCompletionProvider implements vscode.InlineCompletionItemProvider 
       return [
         new vscode.InlineCompletionItem(comp, new vscode.Range(position, position)),
       ];
-    } catch {
-      dbg(`请求失败/取消 (${Date.now() - t0}ms)，后端在线? ${baseUrl()}`);
+    } catch (e: any) {
+      dbg(`请求失败 (${Date.now() - t0}ms): ${e?.name || ''} ${e?.message || e} [${baseUrl()}]`);
       return null;
     } finally {
       clearTimeout(timer);
@@ -188,6 +196,17 @@ export function activate(context: vscode.ExtensionContext) {
   );
 
   context.subscriptions.push(
+    vscode.commands.registerCommand('codemate.ping', async () => {
+      const t0 = Date.now();
+      try {
+        const h = await api<any>('/api/health', undefined, 5000);
+        vscode.window.showInformationMessage(
+          `CodeMate 后端正常 (${Date.now() - t0}ms)：${h.model} · provider=${h.provider}`);
+      } catch (e: any) {
+        vscode.window.showErrorMessage(`CodeMate 后端不通: ${e?.message || e} (${baseUrl()})`);
+      }
+    }),
+
     vscode.commands.registerCommand('codemate.indexProject', async () => {
       const p = currentProjectPath();
       if (!p) return vscode.window.showWarningMessage('未打开工作区文件夹');

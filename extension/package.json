@@ -11,6 +11,7 @@
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
+      { "command": "codemate.ping", "title": "CodeMate: 测试后端连通性" },
       { "command": "codemate.indexProject", "title": "CodeMate: 索引当前项目（启用上下文增强）" },
       { "command": "codemate.explain", "title": "CodeMate: 解释选中代码" },
       { "command": "codemate.review", "title": "CodeMate: 审查选中代码" },
@@ -23,6 +24,7 @@
         { "submenu": "codemate.submenu", "group": "navigation@90" }
       ],
       "codemate.submenu": [
+        { "command": "codemate.ping" },
         { "command": "codemate.explain", "when": "editorHasSelection" },
         { "command": "codemate.review" },
         { "command": "codemate.tests" },
