@@ -2,7 +2,7 @@
   "name": "codemate-vscode",
   "displayName": "CodeMate 智码助手",
   "description": "智能代码补全 / 解释 / 审查 / 单测生成 —— 基于 CodeMate 后端",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "hhy1450",
   "license": "MIT",
   "repository": {

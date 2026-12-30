@@ -113,16 +113,10 @@ class CodeMateCompletionProvider implements vscode.InlineCompletionItemProvider 
         return null;
       }
       dbg(`命中: ${Date.now() - t0}ms → ${JSON.stringify(data.completion.slice(0, 60))}`);
-      // 光标所在行的缩进：模型返回的首行通常不带缩进（假设光标已在缩进后），
-      // 若当前行有缩进而补全首行没有，则补齐缩进，保证原地续写而非换行顶格
-      const linePrefix = doc.lineAt(position).text.slice(0, position.character);
-      const indent = (linePrefix.match(/^[ \t]*/) || [''])[0];
-      let comp = data.completion;
-      if (!comp.startsWith('\n') && indent && !/^[ \t]/.test(comp)) {
-        comp = indent + comp;
-      }
+      // 原样插在光标处：VS Code 在回车后已自动缩进，若再补缩进会双重缩进
       return [
-        new vscode.InlineCompletionItem(comp, new vscode.Range(position, position)),
+        new vscode.InlineCompletionItem(data.completion,
+          new vscode.Range(position, position)),
       ];
     } catch (e: any) {
       dbg(`请求失败 (${Date.now() - t0}ms): ${e?.name || ''} ${e?.message || e} [${baseUrl()}]`);
