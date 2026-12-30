@@ -2,7 +2,7 @@
   "name": "codemate-vscode",
   "displayName": "CodeMate 智码助手",
   "description": "智能代码补全 / 解释 / 审查 / 单测生成 —— 基于 CodeMate 后端",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publisher": "hhy1450",
   "license": "MIT",
   "repository": {
@@ -24,18 +24,14 @@
       { "command": "codemate.tests", "title": "CodeMate: 为选中代码生成单元测试" },
       { "command": "codemate.fix", "title": "CodeMate: 粘贴报错并修复当前文件" }
     ],
-    "submenus": [{ "id": "codemate.submenu", "title": "CodeMate" }],
     "menus": {
       "editor/context": [
-        { "submenu": "codemate.submenu", "group": "navigation@90" }
-      ],
-      "codemate.submenu": [
-        { "command": "codemate.ping" },
-        { "command": "codemate.explain", "when": "editorHasSelection" },
-        { "command": "codemate.review" },
-        { "command": "codemate.tests" },
-        { "command": "codemate.fix" },
-        { "command": "codemate.indexProject" }
+        { "command": "codemate.ping", "group": "navigation@90" },
+        { "command": "codemate.indexProject", "group": "navigation@91" },
+        { "command": "codemate.explain", "when": "editorHasSelection", "group": "navigation@92" },
+        { "command": "codemate.review", "group": "navigation@93" },
+        { "command": "codemate.tests", "group": "navigation@94" },
+        { "command": "codemate.fix", "group": "navigation@95" }
       ]
     },
     "configuration": {
