@@ -1,4 +1,4 @@
 @echo off
-rem 关闭 CodeMate 前后端窗口
+rem Close CodeMate Backend/Web console windows
 taskkill /f /fi "WINDOWTITLE eq CodeMate*" 2>nul
-echo 已尝试关闭 CodeMate 后端/Web 窗口
+echo Tried to close CodeMate windows.
