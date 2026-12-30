@@ -7,7 +7,7 @@ if not exist ".venv\Scripts\python.exe" (
   exit /b 1
 )
 echo Starting CodeMate (backend + web UI) ...
-start "CodeMate" cmd /k ""%CD%\.venv\Scripts\python.exe" -X utf8 -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8300"
+start "CodeMate" cmd /k ""%CD%\.venv\Scripts\python.exe" -X utf8 backend\run.py"
 echo.
 echo   Web UI   :  http://127.0.0.1:8300     (glassmorphism, recommended)
 echo   API docs :  http://127.0.0.1:8300/docs
