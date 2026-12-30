@@ -36,6 +36,15 @@ cd codemate
 > `scripts\setup.cmd` 和 `scripts\start.cmd`（双击或命令行运行均可），或一次性放开：
 > `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
+## 🖥 Web 界面
+
+- **新版原生工作台（推荐）**：`http://127.0.0.1:8300` —— 由 FastAPI 直接托管的
+  纯 HTML/CSS/JS 前端（`web/` 目录，零构建、零外部依赖）：
+  Gemini 式引导页、8px 隐形栅格对齐、圆角卡片悬停浮起微交互、
+  backdrop-filter 液态玻璃 + 动态光斑背景；六大功能页 + 调用记录侧栏。
+- **经典版（备用）**：Streamlit 工作台 `http://127.0.0.1:8501`
+  （`python -m streamlit run webui/app.py --global.developmentMode=false`）。
+
 没有 Key 也能跑：`.env` 中设 `CODEMATE_PROVIDER=mock` 即离线演示全部流程。
 
 ### VS Code 插件

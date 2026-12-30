@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CodeMate · 智码工作台</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><text y='19' font-size='19'>%3C/%3E</text></svg>">
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+  <div class="grid-overlay"></div>
+</div>
+
+<!-- ═══════════ 引导页（Gemini 式） ═══════════ -->
+<main id="view-landing" class="landing">
+  <div class="hero">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="url(#lg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="24" y2="24">
+          <stop offset="0" stop-color="#4f8bf9"/><stop offset="1" stop-color="#9a6bfb"/>
+        </linearGradient></defs>
+        <path d="M8 4H6a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h2"/>
+        <path d="M16 4h2a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-2"/>
+        <path d="m10 8 4 8"/><path d="m14 8-4 8" opacity=".55"/>
+      </svg>
+      <h1>CodeMate</h1>
+    </div>
+    <p class="tagline">面向开发者的智能代码生成与辅助工具</p>
+
+    <div class="ask card glass">
+      <textarea id="ask-input" rows="3"
+        placeholder="描述你想写的代码，例如：解析 '3.5MB' 这类文本为字节数，支持 KB/MB/GB，非法输入抛出 ValueError"></textarea>
+      <div class="ask-bar">
+        <select id="ask-lang" aria-label="语言">
+          <option value="python">Python</option><option value="java">Java</option>
+          <option value="javascript">JavaScript</option><option value="cpp">C++</option>
+        </select>
+        <button id="ask-go" class="btn primary">生成代码</button>
+      </div>
+    </div>
+
+    <div class="chips" id="chips">
+      <button class="chip glass" data-p="写一个函数 two_sum(nums, target)，返回两数之和等于 target 的下标">两数之和 · two_sum</button>
+      <button class="chip glass" data-p="写一个装饰器 retry(times=3, delay=0.5)，被装饰函数抛异常时自动重试">重试装饰器</button>
+      <button class="chip glass" data-p="用 JavaScript 实现 LRU 缓存类，get/put 均为 O(1)">LRU 缓存</button>
+      <button class="chip glass" data-p="写一个 C++ 函数，合并两个有序数组为一个有序数组">合并有序数组</button>
+    </div>
+
+    <a class="enter" href="#" id="enter-app">进入完整工作台
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+</main>
+
+<!-- ═══════════ 工作台 ═══════════ -->
+<div id="view-app" class="app hidden">
+  <header class="topbar glass">
+    <div class="brand" id="back-landing" title="返回引导页">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="url(#lg)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H6a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-2"/></svg>
+      <b>CodeMate</b>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="generate">代码生成</button>
+      <button class="tab" data-tab="testgen">单测生成</button>
+      <button class="tab" data-tab="fix">错误修复</button>
+      <button class="tab" data-tab="review">代码审查</button>
+      <button class="tab" data-tab="docgen">API 文档</button>
+      <button class="tab" data-tab="eval">自动评测</button>
+    </nav>
+    <div class="status" id="status"><span class="dot"></span><span id="status-text">连接中…</span></div>
+  </header>
+
+  <div class="layout">
+    <section class="content" id="panels">
+
+      <!-- 代码生成 -->
+      <div class="panel" id="panel-generate">
+        <div class="card glass">
+          <h2>自然语言 → 代码</h2>
+          <div class="row grid-3">
+            <label class="grow">功能描述
+              <textarea id="g-desc" rows="3" placeholder="例：写一个 Python 函数，解析 '3.5MB' 为字节数，非法输入抛 ValueError"></textarea>
+            </label>
+            <label>目标语言
+              <select id="g-lang"><option value="python">Python</option><option value="java">Java</option><option value="javascript">JavaScript</option><option value="cpp">C++</option></select>
+            </label>
+            <label>Prompt 策略
+              <select id="g-strategy"><option value="few">Few-shot</option><option value="zero">Zero-shot</option></select>
+            </label>
+          </div>
+          <button class="btn primary" id="g-run">生成代码</button>
+        </div>
+        <div class="card glass result" id="g-out"><p class="placeholder">生成结果将流式显示在这里</p></div>
+      </div>
+
+      <!-- 单测生成 -->
+      <div class="panel hidden" id="panel-testgen">
+        <div class="card glass">
+          <h2>单元测试 · 生成—执行—修复闭环</h2>
+          <div class="row grid-2">
+            <label class="grow">被测代码
+              <textarea id="t-code" rows="10" spellcheck="false"></textarea>
+            </label>
+            <div>
+              <label>语言
+                <select id="t-lang"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="cpp">C++</option></select>
+              </label>
+              <p class="hint">生成的测试会在受限沙箱中<b>真实运行</b>；失败时自动把报错回喂模型修正（最多 3 轮）。</p>
+              <button class="btn primary" id="t-run">生成并运行测试</button>
+              <div id="t-rounds" class="rounds"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card glass result" id="t-out"><p class="placeholder">测试代码与执行结果</p></div>
+      </div>
+
+      <!-- 错误修复 -->
+      <div class="panel hidden" id="panel-fix">
+        <div class="card glass">
+          <h2>错误诊断与修复</h2>
+          <div class="row grid-2">
+            <label class="grow">代码
+              <textarea id="f-code" rows="9" spellcheck="false"></textarea>
+            </label>
+            <label class="grow">报错信息（完整堆栈）
+              <textarea id="f-error" rows="9" spellcheck="false" placeholder="Traceback (most recent call last):&#10;  ...&#10;ValueError: ..."></textarea>
+            </label>
+          </div>
+          <div class="row">
+            <label>语言
+              <select id="f-lang"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="cpp">C++</option></select>
+            </label>
+            <button class="btn primary" id="f-run">诊断并修复</button>
+          </div>
+        </div>
+        <div class="card glass result" id="f-out"><p class="placeholder">修复说明、修复后代码与沙箱验证结果</p></div>
+      </div>
+
+      <!-- 代码审查 -->
+      <div class="panel hidden" id="panel-review">
+        <div class="card glass">
+          <h2>代码审查 · 规则引擎 + 大模型</h2>
+          <div class="row grid-2">
+            <label class="grow">待审查代码
+              <textarea id="r-code" rows="12" spellcheck="false"></textarea>
+            </label>
+            <div>
+              <label>语言
+                <select id="r-lang"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="cpp">C++</option></select>
+              </label>
+              <p class="hint">第一阶段跑确定性静态规则（圈复杂度、裸 except、深嵌套等 9 类），第二阶段由大模型给出语义级重构建议。</p>
+              <button class="btn primary" id="r-run">开始审查</button>
+            </div>
+          </div>
+        </div>
+        <div class="card glass result" id="r-out"><p class="placeholder">审查结论</p></div>
+      </div>
+
+      <!-- API 文档 -->
+      <div class="panel hidden" id="panel-docgen">
+        <div class="card glass">
+          <h2>API 文档生成</h2>
+          <div class="row grid-2">
+            <label class="grow">代码
+              <textarea id="d-code" rows="12" spellcheck="false"></textarea>
+            </label>
+            <div>
+              <label>语言
+                <select id="d-lang"><option value="python">Python</option><option value="javascript">JavaScript</option><option value="java">Java</option><option value="cpp">C++</option></select>
+              </label>
+              <label class="check"><input type="checkbox" id="d-llm" checked> 用大模型补全缺失的函数描述</label>
+              <button class="btn primary" id="d-run">生成文档</button>
+            </div>
+          </div>
+        </div>
+        <div class="card glass result" id="d-out"><p class="placeholder">Markdown 文档</p></div>
+      </div>
+
+      <!-- 自动评测 -->
+      <div class="panel hidden" id="panel-eval">
+        <div class="card glass">
+          <h2>自动评测体系</h2>
+          <div class="row">
+            <label>运行模式
+              <select id="e-mode"><option value="live">真实评测（消耗配额）</option><option value="mock">Mock 演练</option></select>
+            </label>
+            <label>题目数
+              <select id="e-limit"><option>6</option><option selected>18</option></select>
+            </label>
+            <button class="btn primary" id="e-run">运行评测</button>
+            <span id="e-status" class="hint"></span>
+          </div>
+          <p class="hint">基准集：12 道 Python + 6 道 JavaScript，每题断言测试在沙箱真实执行；对比 zero-shot / few-shot / few-shot+RAG 三种策略的 pass@1。</p>
+        </div>
+        <div class="card glass result" id="e-out"><p class="placeholder">评测汇总</p></div>
+      </div>
+
+    </section>
+
+    <aside class="side">
+      <div class="card glass side-card">
+        <h3>调用记录</h3>
+        <ul id="history" class="history"><li class="placeholder">暂无</li></ul>
+      </div>
+      <div class="card glass side-card">
+        <h3>入口</h3>
+        <p class="hint">经典版工作台：<a href="http://127.0.0.1:8501" target="_blank">:8501</a><br>接口文档：<a href="/docs" target="_blank">/docs</a><br>VS Code 插件：打开 <code>extension/</code> 按 F5</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

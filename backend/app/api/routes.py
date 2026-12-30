@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import json
 import time
+import subprocess
+import sys
+import threading
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -202,6 +205,60 @@ def project_index(req: IndexReq):
     if idx is None:
         raise HTTPException(404, f"目录不存在或不可读: {req.path}")
     return {"root": idx.root, "chunks": len(idx.chunks)}
+
+
+# ---------- 自动评测 ----------
+
+class EvalRunReq(BaseModel):
+    mode: str = Field("mock", pattern="^(mock|live)$")
+    limit: int = Field(18, ge=1, le=100)
+
+
+_EVAL = {"running": False, "mode": "", "log": ""}
+
+
+@router.get("/eval/summary")
+def eval_summary():
+    from ..config import PROJECT_ROOT
+    for rel in ("eval/results_live/summary.md", "eval/results/summary.md",
+                 "docs/EVAL_RESULTS.md"):
+        p = PROJECT_ROOT / rel
+        if p.exists():
+            return {"source": rel, "markdown": p.read_text(encoding="utf-8")}
+    return {"source": None, "markdown": ""}
+
+
+@router.get("/eval/status")
+def eval_status():
+    return _EVAL
+
+
+@router.post("/eval/run")
+def eval_run(req: EvalRunReq):
+    if _EVAL["running"]:
+        return {"started": False, "reason": "评测正在运行中"}
+    from ..config import PROJECT_ROOT
+    out_dir = "eval/results_live" if req.mode == "live" else "eval/results"
+
+    def worker():
+        _EVAL.update(running=True, mode=req.mode, log="")
+        args = [sys.executable, "-X", "utf8", "eval/run_eval.py",
+                "--provider", req.mode, "--limit", str(req.limit),
+                "--out", str(PROJECT_ROOT / out_dir)]
+        try:
+            p = subprocess.run(args, cwd=str(PROJECT_ROOT), capture_output=True,
+                               text=True, encoding="utf-8", errors="replace",
+                               timeout=1800)
+            log = (p.stdout or "")[-3000:]
+            if p.returncode != 0:
+                log += "\nSTDERR: " + (p.stderr or "")[-1200:]
+            _EVAL["log"] = log
+        except Exception as e:  # noqa: BLE001
+            _EVAL["log"] = f"评测失败: {e}"
+        _EVAL["running"] = False
+
+    threading.Thread(target=worker, daemon=True).start()
+    return {"started": True}
 
 
 @router.get("/history")
