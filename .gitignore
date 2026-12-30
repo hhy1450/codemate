@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+data/
+node_modules/
+out/
+eval/results/
+.pytest_cache/
+.streamlit/secrets.toml

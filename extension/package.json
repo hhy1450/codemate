@@ -1,0 +1,59 @@
+{
+  "name": "codemate-vscode",
+  "displayName": "CodeMate 智码助手",
+  "description": "智能代码补全 / 解释 / 审查 / 单测生成 —— 基于 CodeMate 后端",
+  "version": "0.1.0",
+  "publisher": "hhy1450",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages", "Snippets", "Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "codemate.indexProject", "title": "CodeMate: 索引当前项目（启用上下文增强）" },
+      { "command": "codemate.explain", "title": "CodeMate: 解释选中代码" },
+      { "command": "codemate.review", "title": "CodeMate: 审查选中代码" },
+      { "command": "codemate.tests", "title": "CodeMate: 为选中代码生成单元测试" },
+      { "command": "codemate.fix", "title": "CodeMate: 粘贴报错并修复当前文件" }
+    ],
+    "submenus": [{ "id": "codemate.submenu", "title": "CodeMate" }],
+    "menus": {
+      "editor/context": [
+        { "submenu": "codemate.submenu", "group": "navigation@90" }
+      ],
+      "codemate.submenu": [
+        { "command": "codemate.explain", "when": "editorHasSelection" },
+        { "command": "codemate.review" },
+        { "command": "codemate.tests" },
+        { "command": "codemate.fix" },
+        { "command": "codemate.indexProject" }
+      ]
+    },
+    "configuration": {
+      "title": "CodeMate",
+      "properties": {
+        "codemate.baseUrl": {
+          "type": "string", "default": "http://127.0.0.1:8300",
+          "description": "CodeMate 后端地址"
+        },
+        "codemate.completionEnabled": {
+          "type": "boolean", "default": true, "description": "启用内联智能补全"
+        },
+        "codemate.completionDebounceMs": {
+          "type": "number", "default": 250, "description": "补全请求防抖（毫秒）"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.4.0"
+  }
+}
