@@ -15,3 +15,6 @@ echo   Classic  :  http://127.0.0.1:8501      (optional Streamlit UI, start manu
 echo               .venv\Scripts\python.exe -m streamlit run webui\app.py --global.developmentMode=false)
 echo.
 echo Close the "CodeMate" window to stop the server.
+echo WARNING: do NOT click inside the backend window (console QuickEdit pauses
+echo          the whole server). If everything times out, click that window and
+echo          press Enter or Esc to resume.
