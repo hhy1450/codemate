@@ -2,11 +2,13 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "type": "npm",
-      "script": "compile",
+      "label": "npm: compile",
+      "type": "shell",
+      "command": "npm.cmd run compile",
+      "options": { "cwd": "${workspaceFolder}" },
       "group": "build",
       "problemMatcher": "$tsc",
-      "label": "npm: compile"
+      "presentation": { "reveal": "silent", "panel": "shared" }
     }
   ]
 }
