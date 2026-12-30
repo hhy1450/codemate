@@ -42,6 +42,11 @@ async function api<T>(path: string, body?: object, timeoutMs = 30000): Promise<T
 
 let indexedProject: string | null = null;
 
+let log: vscode.OutputChannel;
+function dbg(msg: string) {
+  log?.appendLine(`[${new Date().toLocaleTimeString()}] ${msg}`);
+}
+
 function currentProjectPath(): string | null {
   const folders = vscode.workspace.workspaceFolders;
   return folders && folders.length > 0 ? folders[0].uri.fsPath : null;
@@ -74,6 +79,8 @@ class CodeMateCompletionProvider implements vscode.InlineCompletionItemProvider 
     const ac = new AbortController();
     token.onCancellationRequested(() => ac.abort());
     const timer = setTimeout(() => ac.abort(), 15000);
+    const t0 = Date.now();
+    dbg(`补全请求: ${doc.uri.fsPath} L${position.line + 1} (${context.triggerKind === 1 ? '自动' : '手动'})`);
     try {
       const body = {
         prefix,
@@ -88,9 +95,16 @@ class CodeMateCompletionProvider implements vscode.InlineCompletionItemProvider 
         body: JSON.stringify(body),
         signal: ac.signal,
       });
-      if (!resp.ok) return null;
+      if (!resp.ok) {
+        dbg(`后端错误 HTTP ${resp.status}`);
+        return null;
+      }
       const data = (await resp.json()) as { completion: string };
-      if (!data.completion) return null;
+      if (!data.completion) {
+        dbg('返回空补全');
+        return null;
+      }
+      dbg(`命中: ${Date.now() - t0}ms → ${JSON.stringify(data.completion.slice(0, 60))}`);
       const insert = data.completion.startsWith('\n') ? '' : '\n';
       return [
         new vscode.InlineCompletionItem(
@@ -99,6 +113,7 @@ class CodeMateCompletionProvider implements vscode.InlineCompletionItemProvider 
         ),
       ];
     } catch {
+      dbg(`请求失败/取消 (${Date.now() - t0}ms)，后端在线? ${baseUrl()}`);
       return null;
     } finally {
       clearTimeout(timer);
@@ -159,6 +174,9 @@ function selectionOrDoc(): { code: string; language: string; file: string } | nu
 // ---------------- 激活 ----------------
 
 export function activate(context: vscode.ExtensionContext) {
+  log = vscode.window.createOutputChannel('CodeMate');
+  context.subscriptions.push(log);
+  dbg('CodeMate 插件已激活');
   const langs = Object.keys(LANG_MAP).filter((k) => !k.includes('react'));
   context.subscriptions.push(
     vscode.languages.registerInlineCompletionItemProvider(
